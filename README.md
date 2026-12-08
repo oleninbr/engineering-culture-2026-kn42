@@ -64,20 +64,6 @@ curl -X POST http://127.0.0.1:8000/items \
   -d '{"title": "Не проходить тест у ЛР", "description": "Падає на порожньому списку"}'
 ```
 
-Позначити, що консультація почалась (`1` це `id` запису):
-
-```bash
-curl -X PATCH http://127.0.0.1:8000/items/1 \
-  -H "Content-Type: application/json" \
-  -d '{"status": "in_progress"}'
-```
-
-Вийти з черги:
-
-```bash
-curl -i -X DELETE http://127.0.0.1:8000/items/1
-```
-
 ## Як прогнати тести і лінтер
 
 ```bash
