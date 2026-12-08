@@ -32,6 +32,15 @@ class ItemStorage:
     def get(self, item_id: int) -> Item | None:
         return self._items.get(item_id)
 
+    def update(self, item_id: int, changes: dict) -> Item | None:
+        """Міняє передані поля запису. None, якщо такого запису немає."""
+        item = self._items.get(item_id)
+        if item is None:
+            return None
+        updated = item.model_copy(update=changes)
+        self._items[item_id] = updated
+        return updated
+
     def remove(self, item_id: int) -> bool:
         """Прибирає запис. False, якщо такого запису немає."""
         return self._items.pop(item_id, None) is not None
