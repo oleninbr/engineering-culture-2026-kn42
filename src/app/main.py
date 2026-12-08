@@ -1,6 +1,6 @@
-"""HTTP-шар сервісу: чотири ендпойнти і нічого зайвого."""
+"""HTTP-шар сервісу: ендпойнти черги на консультацію і нічого зайвого."""
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 
 from app import __version__
 from app.config import settings
@@ -36,3 +36,12 @@ def get_item(item_id: int) -> Item:
     if item is None:
         raise HTTPException(status_code=404, detail="Запис не знайдено")
     return item
+
+
+@app.delete("/items/{item_id}", status_code=204)
+def delete_item(item_id: int) -> Response:
+    """Вийти з черги: запис зникає зі списку."""
+    if not storage.remove(item_id):
+        raise HTTPException(status_code=404, detail="Запис не знайдено")
+    print(f"Видалено запис {item_id}")
+    return Response(status_code=204)
