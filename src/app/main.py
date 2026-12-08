@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException, Response
 
 from app import __version__
 from app.config import settings
-from app.models import Item, ItemCreate
+from app.models import Item, ItemCreate, ItemUpdate
 from app.storage import storage
 
 app = FastAPI(title=settings.app_name, version=__version__)
@@ -35,6 +35,17 @@ def get_item(item_id: int) -> Item:
     item = storage.get(item_id)
     if item is None:
         raise HTTPException(status_code=404, detail="Запис не знайдено")
+    return item
+
+
+@app.patch("/items/{item_id}", response_model=Item)
+def update_item(item_id: int, payload: ItemUpdate) -> Item:
+    """Змінити тему, подробиці або статус запису. Не передані поля лишаються."""
+    changes = payload.model_dump(exclude_unset=True, exclude_none=True)
+    item = storage.update(item_id, changes)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Запис не знайдено")
+    print(f"Оновлено запис {item_id}: {', '.join(changes) or 'без змін'}")
     return item
 
 
