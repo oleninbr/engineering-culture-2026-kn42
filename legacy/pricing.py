@@ -1,8 +1,10 @@
 """Розрахунок вартості замовлення.
 
-Модуль дістався разом із проєктом від попередньої команди. Він працює: тести
-в `tests/legacy/` фіксують його поточну поведінку. Рефакторити цей модуль ви
-будете на ЛР3, і ті самі тести мають лишитись зеленими без жодної правки.
+Модуль дістався разом із проєктом від попередньої команди. Тести в
+`tests/legacy/` фіксують його поведінку; рефакторинг на ЛР3 її не змінює.
+
+Порядок розрахунку: сума рядків з оптовою знижкою, знижка за типом клієнта,
+промокод, доставка. Кожен крок рахує від результату попереднього.
 """
 
 BULK_MIN_QUANTITY = 10
@@ -26,40 +28,50 @@ INTERNATIONAL_DELIVERY_REDUCED = 100
 
 
 def calculate_order_total(items, customer_type, promo_code, region):
-    total = 0
-    for item in items:
-        if item["quantity"] > 0:
-            if item["price"] > 0:
-                line = item["price"] * item["quantity"]
-                if item["quantity"] >= BULK_MIN_QUANTITY:
-                    line = line - line * BULK_DISCOUNT
-                total = total + line
-
-    for threshold, rate in CUSTOMER_DISCOUNTS.get(customer_type, ()):
-        if total > threshold:
-            total = total - total * rate
-            break
-
-    if promo_code == "WELCOME":
-        total = total - total * WELCOME_DISCOUNT
-    if promo_code == "SPRING":
-        if total > SPRING_MIN_TOTAL:
-            total = total - SPRING_AMOUNT_OFF
-
-    if region == "local":
-        delivery = 0
-    elif region == "national":
-        if total > FREE_DELIVERY_FROM:
-            delivery = 0
-        else:
-            delivery = NATIONAL_DELIVERY
-    else:
-        if total > FREE_DELIVERY_FROM:
-            delivery = INTERNATIONAL_DELIVERY_REDUCED
-        else:
-            delivery = INTERNATIONAL_DELIVERY
-
-    total = total + delivery
+    total = _items_subtotal(items)
+    total = _apply_customer_discount(total, customer_type)
+    total = _apply_promo(total, promo_code)
+    total = total + _delivery_cost(total, region)
     if total < 0:
         total = 0
     return round(total, 2)
+
+
+def _items_subtotal(items):
+    subtotal = 0
+    for item in items:
+        if item["quantity"] > 0 and item["price"] > 0:
+            subtotal = subtotal + _line_total(item)
+    return subtotal
+
+
+def _line_total(item):
+    line = item["price"] * item["quantity"]
+    if item["quantity"] >= BULK_MIN_QUANTITY:
+        line = line - line * BULK_DISCOUNT
+    return line
+
+
+def _apply_customer_discount(total, customer_type):
+    for threshold, rate in CUSTOMER_DISCOUNTS.get(customer_type, ()):
+        if total > threshold:
+            return total - total * rate
+    return total
+
+
+def _apply_promo(total, promo_code):
+    if promo_code == "WELCOME":
+        return total - total * WELCOME_DISCOUNT
+    if promo_code == "SPRING" and total > SPRING_MIN_TOTAL:
+        return total - SPRING_AMOUNT_OFF
+    return total
+
+
+def _delivery_cost(total, region):
+    if region == "local":
+        return 0
+    if region == "national":
+        return 0 if total > FREE_DELIVERY_FROM else NATIONAL_DELIVERY
+    if total > FREE_DELIVERY_FROM:
+        return INTERNATIONAL_DELIVERY_REDUCED
+    return INTERNATIONAL_DELIVERY
