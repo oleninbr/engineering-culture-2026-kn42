@@ -11,7 +11,7 @@ TAG ?= dev
 
 help:
 	@echo "make install  створити .venv і поставити залежності"
-	@echo "make lint     перевірити код лінтером"
+	@echo "make lint     перевірити форматування і лінтер"
 	@echo "make test     прогнати тести"
 	@echo "make run      підняти сервіс локально"
 	@echo "make build    зібрати образ (працює після ЛР6)"
@@ -25,6 +25,7 @@ $(VENV)/bin/python:
 install: $(VENV)/bin/python
 
 lint: install
+	$(PY) -m ruff format --check .
 	$(PY) -m ruff check .
 
 test: install
