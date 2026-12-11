@@ -8,6 +8,13 @@
 BULK_MIN_QUANTITY = 10
 BULK_DISCOUNT = 0.05
 
+# Пороги від більшого до меншого: спрацьовує перший, який сума перевищує.
+CUSTOMER_DISCOUNTS = {
+    "regular": ((1000, 0.10), (500, 0.05)),
+    "vip": ((1000, 0.15), (500, 0.10)),
+    "staff": ((1000, 0.20), (500, 0.15)),
+}
+
 WELCOME_DISCOUNT = 0.05
 SPRING_MIN_TOTAL = 300
 SPRING_AMOUNT_OFF = 50
@@ -28,21 +35,10 @@ def calculate_order_total(items, customer_type, promo_code, region):
                     line = line - line * BULK_DISCOUNT
                 total = total + line
 
-    if customer_type == "regular":
-        if total > 1000:
-            total = total - total * 0.1
-        elif total > 500:
-            total = total - total * 0.05
-    elif customer_type == "vip":
-        if total > 1000:
-            total = total - total * 0.15
-        elif total > 500:
-            total = total - total * 0.1
-    elif customer_type == "staff":
-        if total > 1000:
-            total = total - total * 0.2
-        elif total > 500:
-            total = total - total * 0.15
+    for threshold, rate in CUSTOMER_DISCOUNTS.get(customer_type, ()):
+        if total > threshold:
+            total = total - total * rate
+            break
 
     if promo_code == "WELCOME":
         total = total - total * WELCOME_DISCOUNT
