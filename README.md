@@ -72,10 +72,11 @@ curl -X POST http://127.0.0.1:8000/items \
 ## Запуск з релізу
 
 Кожен тег `vX.Y.Z` збирає образ у GitHub Container Registry. Запустити версію
-можна однією командою, без Python і `.venv` (потрібен лише Docker):
+можна однією командою, без Python і `.venv` (потрібен лише Docker). З версії
+0.1.1 сервіс вимагає `APP_ENV`, тому вона передається через `-e`:
 
 ```bash
-docker run --rm -p 8000:8000 ghcr.io/oleninbr/engineering-culture-2026-kn42:v0.1.0
+docker run --rm -p 8000:8000 -e APP_ENV=production ghcr.io/oleninbr/engineering-culture-2026-kn42:v0.1.1
 ```
 
 Що змінилось у кожній версії, описано в `CHANGELOG.md`.
