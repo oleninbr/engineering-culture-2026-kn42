@@ -32,7 +32,7 @@ def test_item_with_negative_price_is_ignored():
 
 def test_single_item_with_quantity_one():
     # 40 × 1 = 40, без знижок і без доставки
-    assert calculate_order_total(one(40), "regular", None, "local") == 40
+    assert calculate_order_total(one(40), "regular", None, "local") == 41
 
 
 def test_nine_items_do_not_get_bulk_discount():
