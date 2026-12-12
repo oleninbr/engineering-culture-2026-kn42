@@ -66,6 +66,17 @@ curl -X POST http://127.0.0.1:8000/items \
   -d '{"title": "Не проходить тест у ЛР", "description": "Падає на порожньому списку"}'
 ```
 
+## Запуск з релізу
+
+Кожен тег `vX.Y.Z` збирає образ у GitHub Container Registry. Запустити версію
+можна однією командою, без Python і `.venv` (потрібен лише Docker):
+
+```bash
+docker run --rm -p 8000:8000 ghcr.io/oleninbr/engineering-culture-2026-kn42:v0.1.0
+```
+
+Що змінилось у кожній версії, описано в `CHANGELOG.md`.
+
 ## Як прогнати тести і лінтер
 
 ```bash
