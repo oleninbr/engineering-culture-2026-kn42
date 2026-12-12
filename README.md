@@ -1,5 +1,7 @@
 # Черга на консультацію
 
+[![CI](https://github.com/oleninbr/engineering-culture-2026-kn42/actions/workflows/ci.yml/badge.svg)](https://github.com/oleninbr/engineering-culture-2026-kn42/actions/workflows/ci.yml)
+
 Невеликий веб-сервіс, через який студент стає в чергу на консультацію до
 викладача, а викладач бачить, хто чекає, кого він зараз консультує і з ким уже
 поговорив. Кожен запис у черзі це одне питання: коротка тема, за потреби
