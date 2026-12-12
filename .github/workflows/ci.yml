@@ -44,7 +44,6 @@ jobs:
           cache: pip
 
       - name: Тести
-        continue-on-error: true
         run: make test
 
   build:
