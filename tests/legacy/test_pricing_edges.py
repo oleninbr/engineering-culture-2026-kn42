@@ -85,6 +85,26 @@ def test_staff_customer_above_1000_gets_20_percent():
     assert calculate_order_total(one(2000), "staff", None, "local") == 1600
 
 
+def test_vip_customer_at_exactly_500_gets_no_discount():
+    # для vip межа та сама: 500 ще не більше за 500, знижки немає
+    assert calculate_order_total(one(500), "vip", None, "local") == 500
+
+
+def test_vip_customer_at_exactly_1000_stays_on_lower_rate():
+    # 1000 ще не більше за 1000, тож для vip діє нижча ставка: 1000 − 10 % = 900
+    assert calculate_order_total(one(1000), "vip", None, "local") == 900
+
+
+def test_staff_customer_at_exactly_500_gets_no_discount():
+    # для staff 500 теж ще без знижки
+    assert calculate_order_total(one(500), "staff", None, "local") == 500
+
+
+def test_staff_customer_at_exactly_1000_stays_on_lower_rate():
+    # для staff на 1000 діє нижча ставка: 1000 − 15 % = 850
+    assert calculate_order_total(one(1000), "staff", None, "local") == 850
+
+
 def test_unknown_customer_type_gets_no_discount():
     # типу guest у таблиці знижок немає: 2000 без змін
     assert calculate_order_total(one(2000), "guest", None, "local") == 2000
@@ -130,6 +150,11 @@ def test_international_delivery_is_cheaper_above_800():
     assert calculate_order_total(one(900), "guest", None, "international") == 1000
 
 
+def test_international_delivery_is_full_at_exactly_800():
+    # 800 ще не більше за 800: доставка за кордон повна, 150, разом 950
+    assert calculate_order_total(one(800), "guest", None, "international") == 950
+
+
 def test_delivery_threshold_uses_total_after_discount():
     # 840 − 5 % = 798, це вже не більше за 800: доставка 60, разом 858
     assert calculate_order_total(one(840), "regular", None, "national") == 858
@@ -143,3 +168,8 @@ def test_unknown_region_is_charged_as_international():
 def test_result_is_rounded_to_cents():
     # 0.1 × 3 у дробових числах дає 0.30000000000000004, а функція округлює до 0.3
     assert calculate_order_total(one(0.1, 3), "regular", None, "local") == 0.3
+
+
+def test_result_keeps_two_decimal_places():
+    # копійки не зрізаються до десятих: 12.34 лишається 12.34, а не 12.3
+    assert calculate_order_total(one(12.34), "guest", None, "local") == 12.34
