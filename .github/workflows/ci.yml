@@ -73,3 +73,6 @@ jobs:
         with:
           name: coverage-html
           path: htmlcov/
+
+      - name: Образ
+        run: make build

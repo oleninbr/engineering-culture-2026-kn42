@@ -19,7 +19,10 @@
 Кожна гілка відгалужується від свіжого `main` і відповідає одній issue. Ім'я
 гілки: `тип/номер-issue-коротко`, де тип той самий, що в комітах.
 
-Приклади: `docs/1-passport`, `feat/2-status-filter`.
+Префікси гілок: `feat/`, `fix/`, `docs/`, `test/`, `refactor/`, `chore/`, `ci/`.
+
+Приклади з цього репозиторію: `docs/1-passport`, `feat/2-filter-and-sort`,
+`chore/18-standarty-kodu`, `refactor/20-pricing`, `feat/24-tests-and-ci`.
 
 ## Коміти
 
