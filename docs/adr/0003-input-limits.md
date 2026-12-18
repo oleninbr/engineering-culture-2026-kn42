@@ -2,7 +2,7 @@
 
 ## Статус
 
-Прийнято, 2026-12-18, https://github.com/oleninbr/engineering-culture-2026-kn42/pull/PRNUM
+Прийнято, 2026-12-18, https://github.com/oleninbr/engineering-culture-2026-kn42/pull/56
 
 ## Контекст
 
