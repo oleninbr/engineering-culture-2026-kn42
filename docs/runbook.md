@@ -33,6 +33,22 @@ curl -s -m 5 http://127.0.0.1:8000/health; echo " exit $?"
 ```
 
 `exit 7` означає, що на порту ніхто не слухає: дивіться, чи контейнер живий.
+Те саме одним кодом виходу (0 живий, 1 не 200, 2 не відповідає):
+
+```bash
+python3 tools/healthcheck.py http://127.0.0.1:8000; echo "exit $?"
+```
+
+Стан сервісу числами з моменту старту: скільки запитів, скільки 5xx, розбивка
+за кодами, p95 тривалості в мілісекундах.
+
+```bash
+curl -s http://127.0.0.1:8000/metrics
+```
+
+```
+{"requests_total":580,"errors_total":0,"status_codes":{"200":293,"201":123,"404":98,"422":66},"duration_ms_p95":2.67,"duration_window":580}
+```
 
 ```bash
 docker ps --filter name=queue --format "{{.Names}} {{.Status}} {{.Image}}"
@@ -40,14 +56,27 @@ docker ps --filter name=queue --format "{{.Names}} {{.Status}} {{.Image}}"
 
 ## Де логи
 
-Сервіс пише в stdout: старт з оточенням, кожне створення, зміну і видалення
-запису, і запити uvicorn.
+У stdout сервісу, один рядок JSON на подію: `docker logs queue` для
+контейнера, термінал або файл для `make run > service.log 2>&1`. Кожен запит
+дає рядок `"event": "request"` з полями `ts` (UTC), `level`, `request_id`,
+`method`, `path`, `status`, `duration_ms`; `level` це `warning` від 400 і
+`error` від 500. Події ендпойнтів (`item.created`, `item.updated`,
+`item.deleted`) несуть той самий `request_id`, що й рядок запиту. Клієнт бачить
+`request_id` у заголовку `X-Request-ID`.
+
+Усі 5xx з причиною (поле `error` це клас винятку):
 
 ```bash
-docker logs --tail 50 -f queue
+docker logs queue 2>&1 | grep '"level": "error"'
 ```
 
-Локально (`make run`) ті самі рядки йдуть у термінал, де запущений сервіс.
+Усе про один запит за `request_id` зі скарги:
+
+```bash
+grep '"request_id": "38702d07e19da28d"' service.log
+```
+
+Без JSON лише кілька рядків uvicorn на старті і зупинці.
 
 ## Як відкотити реліз
 
