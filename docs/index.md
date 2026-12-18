@@ -1,0 +1,12 @@
+# Черга на консультацію
+
+Документація проєкту. Код і README: https://github.com/oleninbr/engineering-culture-2026-kn42
+
+- [Runbook](runbook.md), що робити, коли сервіс не відповідає
+- [Відкат 0.1.1 на 0.1.0](rollback.md), як це було і скільки тривало
+- [ADR 0003](adr/0003-input-limits.md), чому межі опису і черги саме такі
+- [ADR 0002](adr/0002-pricing-refactoring.md), як рефакторили `pricing.py`
+- [ADR 0001](adr/0001-code-style.md), лінтер і форматер
+- [Безпека](security.md), модель загроз, витік ключа, залежності, OWASP
+- [CI](ci.md), що перевіряє пайплайн
+- [Журнал рев'ю](review-log.md)
