@@ -21,6 +21,10 @@ def main() -> None:
         port=settings.port,
         log_level=settings.log_level,
         reload=settings.reload,
+        # Рядок на кожен запит пише middleware у JSON (app.observability).
+        # Access-лог uvicorn дав би другий рядок на той самий запит в іншому
+        # форматі, і фільтр за полем ловив би лише половину.
+        access_log=False,
     )
 
 

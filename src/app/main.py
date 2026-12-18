@@ -1,23 +1,77 @@
 """HTTP-шар сервісу: ендпойнти черги на консультацію і нічого зайвого."""
 
-from fastapi import FastAPI, HTTPException, Response
+import logging
+import secrets
+import time
+
+from fastapi import FastAPI, HTTPException, Request, Response
 
 from app import __version__
 from app.config import settings
 from app.models import Item, ItemCreate, ItemStatus, ItemUpdate
+from app.observability import level_for, log_event, metrics, request_id_var
 from app.storage import QueueFullError, storage
 from app.summary import router as summary_router
 
 app = FastAPI(title=settings.app_name, version=__version__, lifespan=settings.lifespan)
 
-print(f"Стартує {settings.app_name}, оточення {settings.app_env}")
+log_event("service.start", app=settings.app_name, env=settings.app_env, version=__version__)
 app.include_router(summary_router)
+
+
+@app.middleware("http")
+async def observe(request: Request, call_next):
+    """Один рядок JSON на запит, лічильники і заголовок X-Request-ID.
+
+    `call_next` у try навмисно: падіння всередині ендпойнта інакше пролетить
+    повз рядок логу і лічильники, і доступність лишиться стовідсотковою саме
+    тоді, коли сервіс віддає 500.
+    """
+    request_id = secrets.token_hex(8)
+    token = request_id_var.set(request_id)
+    started = time.perf_counter()
+    fields = {"method": request.method, "path": request.url.path}
+    try:
+        try:
+            response = await call_next(request)
+        except Exception as error:
+            duration_ms = round((time.perf_counter() - started) * 1000, 2)
+            metrics.record(500, duration_ms)
+            log_event(
+                "request",
+                logging.ERROR,
+                **fields,
+                status=500,
+                duration_ms=duration_ms,
+                error=type(error).__name__,
+            )
+            raise
+        duration_ms = round((time.perf_counter() - started) * 1000, 2)
+        metrics.record(response.status_code, duration_ms)
+        log_event(
+            "request",
+            level_for(response.status_code),
+            **fields,
+            status=response.status_code,
+            duration_ms=duration_ms,
+        )
+        response.headers["X-Request-ID"] = request_id
+        return response
+    finally:
+        request_id_var.reset(token)
 
 
 @app.get("/health")
 def health() -> dict[str, str]:
     """Проста перевірка живості. Потрібна пайплайну і моніторингу."""
     return {"status": "ok", "version": __version__}
+
+
+@app.get("/metrics")
+def read_metrics() -> dict[str, object]:
+    """Лічильники запитів з моменту старту процесу. Запит на /metrics потрапляє
+    в лічильники після своєї відповіді, тому сам себе не бачить."""
+    return metrics.snapshot()
 
 
 @app.get("/items", response_model=list[Item])
@@ -38,7 +92,7 @@ def create_item(payload: ItemCreate) -> Item:
         item = storage.add(payload)
     except QueueFullError:
         raise HTTPException(status_code=507, detail="Черга заповнена") from None
-    print(f"Створено запис {item.id}")
+    log_event("item.created", item_id=item.id)
     return item
 
 
@@ -57,7 +111,7 @@ def update_item(item_id: int, payload: ItemUpdate) -> Item:
     item = storage.update(item_id, changes)
     if item is None:
         raise HTTPException(status_code=404, detail="Запис не знайдено")
-    print(f"Оновлено запис {item_id}: {', '.join(changes) or 'без змін'}")
+    log_event("item.updated", item_id=item_id, changed=sorted(changes))
     return item
 
 
@@ -66,5 +120,5 @@ def delete_item(item_id: int) -> Response:
     """Вийти з черги: запис зникає зі списку."""
     if not storage.remove(item_id):
         raise HTTPException(status_code=404, detail="Запис не знайдено")
-    print(f"Видалено запис {item_id}")
+    log_event("item.deleted", item_id=item_id)
     return Response(status_code=204)
