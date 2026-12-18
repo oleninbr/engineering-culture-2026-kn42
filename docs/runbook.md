@@ -1,0 +1,61 @@
+# Runbook
+
+Сервіс черги на консультацію. Тут лише команди й очікуваний вивід; пояснення
+в README. Порт 8000, образ `ghcr.io/oleninbr/engineering-culture-2026-kn42`.
+
+## Як запустити
+
+З релізу, у фоні, з ім'ям контейнера `queue` (на нього посилаються команди
+нижче):
+
+```bash
+docker run --rm -d -p 8000:8000 --name queue -e APP_ENV=production ghcr.io/oleninbr/engineering-culture-2026-kn42:v0.1.1
+```
+
+Локально з коду (спершу `.env` з `APP_ENV=local`):
+
+```bash
+test -f .env || cp .env.example .env; sed -i 's/^APP_ENV=$/APP_ENV=local/' .env; make run
+```
+
+Контейнер одразу зник і в `docker logs queue` немає нічого: запустіть без `-d`,
+причина буде в терміналі. `RuntimeError: Змінна оточення APP_ENV не задана`
+означає, що забули `-e APP_ENV=...`.
+
+## Як перевірити, що сервіс живий
+
+```bash
+curl -s -m 5 http://127.0.0.1:8000/health; echo " exit $?"
+```
+
+```
+{"status":"ok","version":"0.1.1"} exit 0
+```
+
+`exit 7` означає, що на порту ніхто не слухає: дивіться, чи контейнер живий.
+
+```bash
+docker ps --filter name=queue --format "{{.Names}} {{.Status}} {{.Image}}"
+```
+
+## Де логи
+
+Сервіс пише в stdout: старт з оточенням, кожне створення, зміну і видалення
+запису, і запити uvicorn.
+
+```bash
+docker logs --tail 50 -f queue
+```
+
+Локально (`make run`) ті самі рядки йдуть у термінал, де запущений сервіс.
+
+## Як відкотити реліз
+
+Повний розбір відкату 0.1.1 на 0.1.0 з часом і виводом: [rollback.md](rollback.md).
+Відкат починається з цього: зупинити поточну версію і запустити попередній тег.
+
+```bash
+docker stop queue; docker run --rm -d -p 8000:8000 --name queue ghcr.io/oleninbr/engineering-culture-2026-kn42:v0.1.0 && sleep 3 && curl -s http://127.0.0.1:8000/health
+```
+
+Очікувано `{"status":"ok","version":"0.1.0"}`. Теги релізів: `git tag`.
