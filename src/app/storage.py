@@ -10,13 +10,24 @@ from datetime import UTC, datetime
 
 from app.models import Item, ItemCreate
 
+# Скільки записів одночасно тримає черга. Записи живуть у пам'яті процесу, тож
+# без межі потік POST /items вичерпує її (A06:2025, docs/security.md).
+MAX_ITEMS = 1000
+
+
+class QueueFullError(Exception):
+    """У черзі вже MAX_ITEMS записів."""
+
 
 class ItemStorage:
     def __init__(self) -> None:
         self._items: dict[int, Item] = {}
         self._next_id = 1
+        self.max_items = MAX_ITEMS
 
     def add(self, payload: ItemCreate) -> Item:
+        if len(self._items) >= self.max_items:
+            raise QueueFullError
         item = Item(
             id=self._next_id,
             created_at=datetime.now(UTC),
