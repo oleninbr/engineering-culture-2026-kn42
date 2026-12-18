@@ -3,6 +3,7 @@
 Документація проєкту. Код і README: https://github.com/oleninbr/engineering-culture-2026-kn42
 
 - [Runbook](runbook.md), що робити, коли сервіс не відповідає
+- [SLO](slo.md), що для сервісу означає «працює» і скільки помилок можна собі дозволити
 - [Відкат 0.1.1 на 0.1.0](rollback.md), як це було і скільки тривало
 - [ADR 0003](adr/0003-input-limits.md), чому межі опису і черги саме такі
 - [ADR 0002](adr/0002-pricing-refactoring.md), як рефакторили `pricing.py`
