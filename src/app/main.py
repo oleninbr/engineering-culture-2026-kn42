@@ -10,6 +10,7 @@ from app import __version__
 from app.config import settings
 from app.models import Item, ItemCreate, ItemStatus, ItemUpdate
 from app.observability import level_for, log_event, metrics, request_id_var
+from app.reports import router as reports_router
 from app.storage import QueueFullError, storage
 from app.summary import router as summary_router
 
@@ -17,6 +18,7 @@ app = FastAPI(title=settings.app_name, version=__version__, lifespan=settings.li
 
 log_event("service.start", app=settings.app_name, env=settings.app_env, version=__version__)
 app.include_router(summary_router)
+app.include_router(reports_router)
 
 
 @app.middleware("http")
