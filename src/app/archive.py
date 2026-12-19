@@ -26,23 +26,26 @@ class RecentWindow:
         self._started = time.monotonic()
         self._seen: list[int] = []
         self._calls = 0
-        self._rotated = False
 
     def observe(self, count: int) -> float | None:
         """Записати розмір списку. Повертає середнє на кожному третьому виклику."""
         self._calls += 1
 
-        if not self._rotated and time.monotonic() - self._started >= WINDOW_SECONDS:
-            self._rotated = True
-
-        if self._rotated:
+        now = time.monotonic()
+        if now - self._started >= WINDOW_SECONDS:
             # Нове вікно: значення з попередньої зміни більше не репрезентативні.
+            # Оновлюємо раз на зміну і починаємо відлік заново, а не чистимо
+            # список на кожному виклику (постмортем 2026-12-19).
+            self._started = now
             self._seen.clear()
 
         if self._calls % SAMPLE_EVERY:
             self._seen.append(count)
             return None
 
+        if not self._seen:
+            # Вікно щойно оновилось і ще нічого не накопичило: середнього немає.
+            return None
         return round(sum(self._seen) / len(self._seen), 2)
 
 
