@@ -4,7 +4,7 @@ import logging
 import secrets
 import time
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 
 from app import __version__
 from app.config import settings
@@ -76,8 +76,21 @@ def read_metrics() -> dict[str, object]:
     return metrics.snapshot()
 
 
+# Сторінка черги: скільки записів за замовчуванням і найбільше за один запит.
+DEFAULT_PAGE = 20
+MAX_PAGE = 100
+
+
 @app.get("/items", response_model=list[Item])
-def list_items(status: ItemStatus | None = None, sort: str = "created_at") -> list[Item]:
+def list_items(
+    response: Response,
+    status: ItemStatus | None = None,
+    sort: str = "created_at",
+    limit: int = Query(DEFAULT_PAGE, ge=1),
+    offset: int = Query(0, ge=0),
+) -> list[Item]:
+    """Сторінка черги. Скільки всього записів (після фільтра) у X-Total-Count;
+    limit більший за MAX_PAGE обрізається до MAX_PAGE."""
     newest_first = sort.startswith("-")
     field = sort.lstrip("-")
     if field != "created_at":
@@ -85,7 +98,9 @@ def list_items(status: ItemStatus | None = None, sort: str = "created_at") -> li
     items = storage.list_all()
     if status is not None:
         items = [item for item in items if item.status == status]
-    return sorted(items, key=lambda item: item.created_at, reverse=newest_first)
+    items = sorted(items, key=lambda item: item.created_at, reverse=newest_first)
+    response.headers["X-Total-Count"] = str(len(items))
+    return items[offset : offset + min(limit, MAX_PAGE)]
 
 
 @app.post("/items", response_model=Item, status_code=201)
