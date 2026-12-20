@@ -84,6 +84,24 @@ curl -X POST http://127.0.0.1:8000/items \
 docker run --rm -p 8000:8000 -e APP_ENV=production ghcr.io/oleninbr/engineering-culture-2026-kn42:v0.1.1
 ```
 
+Образ зібраний лише для `linux/amd64`. На Mac з Apple Silicon (M1 і новіші)
+Docker сам його не підбере, платформу треба назвати явно; працює через
+емуляцію, повільніше:
+
+```bash
+docker run --rm --platform linux/amd64 -p 8000:8000 -e APP_ENV=production ghcr.io/oleninbr/engineering-culture-2026-kn42:v0.1.1
+```
+
+**Образ `v0.1.1` старіший за `main`** (тег від 2026-12-12). Таблиця ендпойнтів
+нижче описує `main`, а в образі `v0.1.1` немає:
+
+- `GET /metrics`, `GET /summary`, `GET /reports/summary`, `GET /reports/export.csv`;
+- пагінації `GET /items` (`limit`, `offset`, `X-Total-Count`): черга віддається вся;
+- межі в 1000 записів (507 «Черга заповнена») і межі опису в 2000 символів;
+- заголовка `X-Request-ID` і логів у форматі JSON.
+
+Усе це є лише при запуску з коду, розділ «Запуск» вище.
+
 Перевірка та сама: `curl http://127.0.0.1:8000/health`. Що змінилось у кожній
 версії, описано в `CHANGELOG.md`. Свій образ з коду збирає `make build`.
 
@@ -125,13 +143,14 @@ docker run --rm -p 8000:8000 -e APP_ENV=production ghcr.io/oleninbr/engineering-
 make test
 ```
 
-Останній рядок виводу на свіжому клоні:
+Тести пройшли, якщо останній рядок виводу має вигляд
 
 ```
-63 passed
+N passed in 1.23s
 ```
 
-(з часом прогону). Лінтер і перевірка форматування:
+де `N` це кількість тестів, а слова `failed` чи `error` у рядку немає. Число
+навмисно не записане: воно росте з кожним pull request, який додає тести. Лінтер і перевірка форматування:
 
 ```bash
 make lint
